@@ -2,6 +2,8 @@
 
 A React + TypeScript research dashboard for AI-assisted phishing website detection. It connects to the U-PIG backend (the `BEPBL6` repository) running on your own machine or LAN and shows model readiness. It never generates demo predictions.
 
+How the six repositories of the project fit together and in which order to start them: see "Toàn bộ hệ thống" at the top of the [BEPBL6 README](https://github.com/SongHao-afk/BEPBL6#toàn-bộ-hệ-thống).
+
 ## Run locally
 
 ```bash
@@ -31,7 +33,7 @@ The client calls `/backend/upig`, which the Vite proxy forwards to `UPIG_API_URL
 
 The scanner waits up to six minutes and displays backend job errors. A scan keeps running while you open other pages (the Website Scanner menu item shows a spinner) and its progress or result is shown again when you return. The scan job ID is kept in this browser tab's `sessionStorage`, so reloading the page resumes polling the same backend job instead of losing it; one scan runs at a time. The result shows the actual inference mode, validation threshold, HTML/screenshot capture statuses, final URL and any fallback warning. U-PIG returns one selected mode per scan; other modes remain unavailable. Captured PNG previews are held in backend memory for up to 30 minutes (30 images maximum, 6 MB each). The result includes screenshot_url; GET /api/v1/screenshots/{preview_id} returns the image. Expired or evicted previews return 404. Restarting the backend clears previews. Preview URLs are not stored in browser history.
 
-The U-PIG backend allows localhost:5173 and 127.0.0.1:5173 by default. Set CORS_ORIGINS for another frontend origin and restart the backend. The local proxy supplies the configured API key automatically. Website Scanner only requires a website URL. Do not put keys in VITE variables.
+With the Vite proxy the backend needs no CORS setting. Only a frontend that calls the backend directly needs its origin in the backend's `CORS_ORIGINS` (empty by default); restart the backend after changing it. The local proxy supplies the configured API key automatically. Website Scanner only requires a website URL. Do not put keys in VITE variables.
 
 Configure CORS on FastAPI for the frontend origin. The backend must validate outbound URLs against SSRF and isolate any browser automation used for website crawling. For static production hosting, configure a reverse proxy for `/backend/upig` to the U-PIG backend (or configure backend CORS and HTTPS for a direct API URL). For public deployment keep shared credentials on an authenticated server-side proxy; `VITE_*` variables are visible to browsers and must never contain secrets.
 
@@ -61,7 +63,7 @@ Local history keeps the brand result without the logo image; for a brand that is
 
 ## Model evidence
 
-Scans are submitted with `"explain": true`, so completed results carry `result.xai` from the U-PIG API (`../bephishing/app/upig_model.py`, `summarize_xai`; computed on the same URL, HTML and screenshot that were scored). The **Model evidence** panel shows:
+Scans are submitted with `"explain": true`, so completed results carry `result.xai` from the U-PIG API (`app/upig_model.py` in BEPBL6, `summarize_xai`; computed on the same URL, HTML and screenshot that were scored). The **Model evidence** panel shows:
 
 - the URL + HTML score against its threshold, the final score with the screenshot, how many logits the screenshot moved it (within its cap) and whether it changed the decision, plus the screenshot model's own score (`xai.decision`, or the top-level `text_probability`, `text_threshold` and `screenshot_effect` when XAI is missing);
 - the readable signs measured by Shapley over the signs found on the page (`xai.signs`, titles from the backend), the ones that count as reasons first, with the score without each sign and the page parts it names;
