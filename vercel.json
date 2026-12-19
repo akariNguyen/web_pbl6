@@ -1,7 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/backend/upig/:path*", "destination": "http://103.157.205.235:1806/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

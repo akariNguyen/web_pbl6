@@ -6,7 +6,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const proxy = {
     '/backend/upig': {
-      target: env.UPIG_API_URL || 'http://103.157.205.235:1806',
+      target: env.UPIG_API_URL || 'http://172.20.10.5:8010',
       changeOrigin: true,
       configure(proxy: import('vite').HttpProxy.ProxyServer) {
         proxy.on('proxyReq', (request, incoming) => {

@@ -3,7 +3,7 @@ import { adaptBrandAnalysis } from '../utils/brand'
 import { adaptScreenshotEffect, adaptXai } from '../utils/xai'
 
 export const API_URL = ((import.meta.env?.VITE_API_URL as string | undefined)?.trim() || '/backend/upig').replace(/\/+$/, '')
-export const BRAND_SEARCH_URL = ((import.meta.env?.VITE_BRAND_SEARCH_URL as string | undefined)?.trim() || 'http://103.157.205.235:8765').replace(/\/+$/, '')
+export const BRAND_SEARCH_URL = ((import.meta.env?.VITE_BRAND_SEARCH_URL as string | undefined)?.trim() || '').replace(/\/+$/, '')
 const TIMEOUT_MS = 120000
 export const isApiConfigured = Boolean(API_URL)
 
