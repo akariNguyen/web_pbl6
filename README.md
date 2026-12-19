@@ -1,6 +1,6 @@
 # PhishGuard AI frontend
 
-A React + TypeScript research dashboard for AI-assisted phishing website detection. It connects to the VPS U-PIG backend and shows model readiness. It never generates demo predictions.
+A React + TypeScript research dashboard for AI-assisted phishing website detection. It connects to the U-PIG backend (the `BEPBL6` repository) running on your own machine or LAN and shows model readiness. It never generates demo predictions.
 
 ## Run locally
 
@@ -10,7 +10,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-On Windows PowerShell, use `Copy-Item .env.example .env.local`. Keep `VITE_API_URL=/backend/upig`; Vite dev and preview proxy this path to `UPIG_API_URL=http://103.157.205.235:1806` to avoid VPS CORS restrictions. Restart Vite after changing environment variables. Without an environment file, the frontend uses the same proxy defaults.
+On Windows PowerShell, use `Copy-Item .env.example .env.local`. Keep `VITE_API_URL=/backend/upig`; Vite dev and preview proxy this path to `UPIG_API_URL`, the address where BEPBL6 listens (for example `http://192.168.2.156:8010`; use the LAN IP of the machine that runs it), so the browser needs no CORS setup. Set `UPIG_API_KEY` to the backend's `API_KEY`. Restart Vite after changing environment variables.
 
 ```bash
 npm run build
@@ -19,7 +19,7 @@ npm run lint
 
 ## API integration
 
-The client connects through `/backend/upig` to U-PIG at http://103.157.205.235:1806 by default. Set VITE_API_URL to override it; restart Vite after changes.
+The client calls `/backend/upig`, which the Vite proxy forwards to `UPIG_API_URL` (BEPBL6). Only BEPBL6 is called: brand identification, the BKB, the explanation and the Drive copy all come through its routes.
 
 | Endpoint | Purpose |
 | --- | --- |
@@ -33,20 +33,17 @@ The scanner waits up to six minutes and displays backend job errors. A scan keep
 
 The U-PIG backend allows localhost:5173 and 127.0.0.1:5173 by default. Set CORS_ORIGINS for another frontend origin and restart the backend. The local proxy supplies the configured API key automatically. Website Scanner only requires a website URL. Do not put keys in VITE variables.
 
-Configure CORS on FastAPI for the frontend origin. The backend must validate outbound URLs against SSRF and isolate any browser automation used for website crawling. For static production hosting, configure a reverse proxy for `/backend/upig` to the VPS (or configure backend CORS and HTTPS for a direct API URL). For public deployment keep shared credentials on an authenticated server-side proxy; `VITE_*` variables are visible to browsers and must never contain secrets.
+Configure CORS on FastAPI for the frontend origin. The backend must validate outbound URLs against SSRF and isolate any browser automation used for website crawling. For static production hosting, configure a reverse proxy for `/backend/upig` to the U-PIG backend (or configure backend CORS and HTTPS for a direct API URL). For public deployment keep shared credentials on an authenticated server-side proxy; `VITE_*` variables are visible to browsers and must never contain secrets.
 
 ## Local history
 
 Successful results are saved in browser `localStorage` (up to 100). Query strings, fragments, URL credentials, and screenshots are excluded from saved history. The dashboard uses these records; detection rate only appears when saved results include ground-truth labels. Clearing history removes browser-local records only. This storage layer can later be replaced with a database-backed API.
-# PBL6_web
 
-## U-PIG Custom CNN backend
+## Opening a saved scan and scanning again
 
-Supports be/upig_phase2_resume_8epoch at http://103.157.205.235:1806. Brand Lookup results are displayed separately from the model verdict; unavailable or disabled lookup does not change that verdict. Allow up to six minutes for capture and optional Brand Lookup. Model architecture comes from backend metadata. This backend captures screenshots for inference but does not return screenshot previews.
+A row in History or on the Dashboard opens that scan in the scanner: the URL box shows that scan's URL and the saved result is shown without a new scan. **Scan Again** starts a new scan of the URL on screen (saved URLs have no query string). While another scan is running it only returns to that scan, because one scan runs at a time.
 
-For the web frontend, set CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173 in the backend .env and restart it. Extension scan history and web scan history remain separate; brand lookup payloads are not persisted in history.
-
-Brand Search opens at http://103.157.205.235:8765. Scan enrichment continues to use `brand_analysis` returned by U-PIG; configure the brand service and workers on that backend. This extension is the phishing scanner; the ChatGPT worker extension mentioned in the VPS instructions is a separate extension.
+For another frontend origin without the Vite proxy, set `CORS_ORIGINS` in the backend `.env` and restart it. Extension scan history and web scan history are separate.
 
 ## Admin
 
@@ -56,7 +53,11 @@ Local setup can set `UPIG_API_KEY` in ignored `.env.local`. Vite dev/preview add
 
 ## Brand identification display
 
-Scans consume normalized `result.brand_analysis` from the U-PIG API, as defined in `../bephishing/app/brand_lookup.py`; the browser does not create a duplicate brand-service job. Both clients display the brand name, organization, registered domain, aliases, reported official domains, logo (bounded raster data or a returned HTTP(S) URL), confidence, original reasoning and expandable verification sources. Failed logos show a placeholder. Official-domain matching and the upstream official-site opinion remain separate, and neither changes the U-PIG verdict. Pending, missing, UNKNOWN and UNAVAILABLE brand data have explicit states. Brand payloads remain excluded from local scan history.
+Scans read `result.brand_analysis` from the U-PIG API (`app/brand_analysis.py` in BEPBL6, provider `brand_discovery`); the browser never calls a brand service itself. BEPBL6 matches the page with its Brand Knowledge Base (BKB) and, when `BRAND_DISCOVERY_URL` is set there, also asks the Brand_Discovery review server; see the BEPBL6 README.
+
+The card shows the brand name, the scanned registered domain, the brand's official domains from the BKB, its BKB logo, the BKB entry (brand ID, matched by domain or by name) and a note with what the review server answered. Statuses: official domain match, suspected impersonation (one BKB brand matches by name but the domain is not one of its domains), brand identified, unknown, unavailable. Brand evidence never changes the U-PIG verdict.
+
+Local history keeps the brand result without the logo image; for a brand that is in the BKB the logo is read again from `GET /api/v1/bkb/brands/{brand_id}/logos/0`.
 
 ## Model evidence
 
