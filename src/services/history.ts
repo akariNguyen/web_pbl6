@@ -2,6 +2,7 @@ import type { ScanResult } from '../types/scan'
 import type { ModelXai, XaiState } from '../utils/xai'
 import { BRAND_STATUS_LABELS, type BkbCheck, type BrandAnalysis } from '../utils/brand'
 import { adaptExplanation, type UserExplanation } from './explanation'
+import { brandLogoUrl } from './bkb'
 const KEY = 'phishguard.scan-history.v1'
 const EVENT = 'phishguard:history-changed'
 const LIMIT = 100
@@ -24,7 +25,8 @@ function httpLink(value: unknown): string | undefined {
   try { const url = new URL(text(value, 2048) ?? ''); return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password ? url.href : undefined } catch { return undefined }
 }
 // The brand lookup is kept with the saved scan (name, domains, BKB check), so opening it from History does not need
-// a new scan. Logo images are not kept: they are large and browser storage is small.
+// a new scan. Logo images are not kept (they are large and browser storage is small): a brand that is in the BKB shows
+// its BKB logo, read from the backend by brand ID.
 function storedBrand(value: unknown): BrandAnalysis | undefined {
   const brand = value as Partial<BrandAnalysis> | undefined
   if (!brand || typeof brand !== 'object' || typeof brand.status !== 'string' || !(brand.status in BRAND_STATUS_LABELS)) return undefined
@@ -36,7 +38,7 @@ function storedBrand(value: unknown): BrandAnalysis | undefined {
   } : undefined
   return {
     status: brand.status, brandName: text(brand.brandName, 200), registeredDomain: text(brand.registeredDomain, 253),
-    aliases: texts(brand.aliases, 30), logos: [], organization: text(brand.organization, 300), description: text(brand.description, 2000),
+    aliases: texts(brand.aliases, 30), logos: bkb?.brandId ? [{ url: brandLogoUrl(bkb.brandId), verified: false }] : [], organization: text(brand.organization, 300), description: text(brand.description, 2000),
     confidence: text(brand.confidence, 20), reasoning: text(brand.reasoning, 2000), officialDomains: texts(brand.officialDomains, 30),
     domainInOfficialList: flag(brand.domainInOfficialList), isOfficialSite: flag(brand.isOfficialSite),
     sources: (Array.isArray(brand.sources) ? brand.sources.slice(0, 20) : []).flatMap((item) => httpLink(item) ?? []), bkb,

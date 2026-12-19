@@ -16,7 +16,8 @@ export function Scanner() {
   const scan = useScanSession()
   const loading = scan.status === 'running'
   const [historicalScan, setHistoricalScan] = useState<ScanResult | null>(saved ?? null)
-  const [url, setUrl] = useState(scan.status === 'idle' ? '' : scan.url)
+  // Opened from History or Dashboard: the box shows that scan's URL, not the URL of the last live scan.
+  const [url, setUrl] = useState(saved ? saved.url : scan.status === 'idle' ? '' : scan.url)
   const [inputError, setInputError] = useState('')
   const historical = Boolean(historicalScan)
   const result = historicalScan ?? scan.result
@@ -30,7 +31,15 @@ export function Scanner() {
     setHistoricalScan(null)
     if (!startScan(normalized)) setInputError('A scan is already running. Wait for it to finish.')
   }
-  function reset() { setHistoricalScan(null); setUrl(loading ? scan.url : ''); setInputError(''); clearScan() }
+  // "Scan Again" scans the URL of the result on screen again. While another scan runs, a saved result only steps aside.
+  function reset() {
+    setHistoricalScan(null); setInputError('')
+    if (loading) { setUrl(scan.url); return }
+    const target = validateUrl(result?.url ?? url)
+    if (!target) { setUrl(''); clearScan(); return }
+    setUrl(target)
+    if (!startScan(target)) setInputError('A scan is already running. Wait for it to finish.')
+  }
   return <div className="scanner-page">
     <div className="scanner-heading"><span className="eyebrow"><span className="eyebrow-line" /> AI-POWERED THREAT ANALYSIS</span><h1>Is This Website <em>Safe?</em></h1><p>Submit a URL to automatically collect HTML and a website screenshot, then analyze them with the connected model.</p></div>
     <section className="scan-box" aria-label="Website scanner"><div className="scan-box-top"><div className="scan-box-icon"><Radar size={23} /></div><div><strong>Website URL Scanner</strong><span>Automatically crawl HTML and capture a screenshot</span></div><span className="scan-box-tag"><Sparkles size={13} /> AI ANALYSIS</span></div><form onSubmit={submit} noValidate><label htmlFor="scan-url">Website URL</label><div className="scan-input-wrap"><Globe2 size={21} /><input id="scan-url" type="url" inputMode="url" autoComplete="url" placeholder="https://example.com" value={url} onChange={(event) => { setUrl(event.target.value); setInputError(''); dismissScanError() }} aria-invalid={Boolean(error)} aria-describedby={error ? 'scan-error' : 'scan-hint'} disabled={loading} /><button className="button primary" type="submit" disabled={loading}>{loading ? 'Analyzing…' : 'Scan Website'}{!loading && <ArrowRight size={17} />}</button></div><div className="input-meta"><span id="scan-hint"><LockKeyhole size={14} /> URL sent only to your configured backend</span><span>HTTP & HTTPS supported</span></div>{error && <p id="scan-error" className="form-error" role="alert">{error}</p>}</form></section>
